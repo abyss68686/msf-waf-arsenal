@@ -1,0 +1,56 @@
+<ruby>
+#
+# waf_recon.rc - msf-waf-arsenal
+#
+# WAF reconnaissance workflow resource script.
+#
+# Usage:
+#   msfconsole -r waf_recon.rc              (set RHOSTS/RPORT first, or edit below)
+#   RHOSTS=target.example.com RPORT=443 msfconsole -r waf_recon.rc
+#
+# Inside msfconsole you can also: resource <path>/waf_recon.rc
+#
+# It loads the WAF Arsenal plugin, then runs the WAF detection module against
+# the global RHOSTS (and, if VERBOSE=true, follows up with a SQLi bypass probe).
+#
+
+rhosts = framework.datastore['RHOSTS'] || ENV['RHOSTS']
+rport  = framework.datastore['RPORT'] || ENV['RPORT'] || '443'
+ssl    = (framework.datastore['SSL'] || ENV['SSL'] || 'true').to_s
+targeturi = ENV['TARGETURI'] || '/'
+
+print_status('==== msf-waf-arsenal :: WAF recon ====')
+
+begin
+  run_single('load waf_arsenal')
+rescue StandardError => e
+  print_warning("Could not load waf_arsenal plugin: #{e.message}")
+end
+
+if rhosts.to_s.strip.empty?
+  print_error('RHOSTS is not set. Set it and re-run, e.g.:')
+  print_error('  RHOSTS=target.example.com RPORT=443 msfconsole -r waf_recon.rc')
+else
+  print_good("Target(s): #{rhosts}  (port #{rport}, ssl #{ssl})")
+
+  run_single('use auxiliary/scanner/http/waf_detect')
+  run_single("set RHOSTS #{rhosts}")
+  run_single("set RPORT #{rport}")
+  run_single("set SSL #{ssl}")
+  run_single("set TARGETURI #{targeturi}")
+  run_single('run')
+
+  if (framework.datastore['VERBOSE'] || ENV['VERBOSE']).to_s =~ /^(1|true|yes)$/i
+    print_status('VERBOSE set -> running SQLi bypass probe')
+    run_single('use auxiliary/scanner/http/waf_bypass_probe')
+    run_single("set RHOSTS #{rhosts}")
+    run_single("set RPORT #{rport}")
+    run_single("set SSL #{ssl}")
+    run_single("set TARGETURI #{targeturi}")
+    run_single('set ATTACK sqli')
+    run_single('run')
+  end
+
+  print_good('WAF recon complete. See `notes` for stored findings (type http.waf*).')
+end
+</ruby>

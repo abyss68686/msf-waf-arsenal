@@ -1,0 +1,37 @@
+msf-waf-arsenal
+===============
+
+This package bundles and builds upon the following open-source collections.
+Their original license terms continue to apply to the files under `vendor/`.
+
+--------------------------------------------------------------------------
+1. mad-metasploit
+   Upstream: https://github.com/hahwul/mad-metasploit
+   Author:   HAHWUL (하훌)
+   License:  MIT License (c) 2017 하훌
+   Location: vendor/mad-metasploit/
+   A copy of the upstream MIT license is kept at
+   vendor/mad-metasploit/LICENSE.
+
+--------------------------------------------------------------------------
+2. msf-exploit-collection
+   Upstream: https://github.com/abyss68686/msf-exploit-collection
+   Modules:  primarily authored by Valentin Lobstein ("Chocapikk") and
+             other credited researchers; each module carries its own
+             authorship and the Metasploit Framework License (MSF_LICENSE,
+             a 3-clause BSD style license) in its header.
+   Location: vendor/msf-exploit-collection/
+
+--------------------------------------------------------------------------
+Metasploit Framework
+   Upstream: https://github.com/rapid7/metasploit-framework
+   The modules, plugins and resource scripts in this package are designed to
+   run inside the Metasploit Framework / Metasploit Pro and depend on its
+   libraries. "Metasploit" is a trademark of Rapid7. This project is an
+   independent community add-on and is not affiliated with or endorsed by
+   Rapid7.
+
+--------------------------------------------------------------------------
+New code in this repository (the installer, the WAF Arsenal plugin, the
+WAF modules, the signature database and the documentation) is released by
+the repository owner under the MIT License (see LICENSE).

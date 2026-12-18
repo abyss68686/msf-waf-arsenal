@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editor / OS
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local, machine-specific installer config (keep config.example.json)
+config/config.json
+config/config.local.*
+
+# Install state / logs produced at runtime
+*.log
+.waf_arsenal_state.json

@@ -1,0 +1,18 @@
+{
+  "_comment": "Optional configuration for the msf-waf-arsenal installer. Copy this file to config/config.json and edit, OR pass the same values on the command line (CLI flags win over this file). Every value is optional: with no config and no flags, the installer auto-detects your Metasploit installation.",
+
+  "msf_path": null,
+  "_msf_path": "Absolute path to the Metasploit Framework root. Leave null to auto-detect. Examples: Linux '/opt/metasploit-framework/embedded/framework', '/usr/share/metasploit-framework'; Windows 'C:\\\\metasploit-framework\\\\embedded\\\\framework' or 'C:\\\\metasploit\\\\apps\\\\pro\\\\msf3'.",
+
+  "target": "auto",
+  "_target": "Where modules are deployed: 'user' (~/.msf4, per-user, upgrade-safe), 'system' (into the framework tree, visible to the Metasploit Pro service), or 'auto' (system when Pro is detected and writable, else user).",
+
+  "components": ["waf", "mad-metasploit", "msf-exploit-collection"],
+  "_components": "Which bundled components to install. Remove entries you do not want.",
+
+  "symlink": false,
+  "_symlink": "On Linux/macOS, symlink files instead of copying (keeps them in sync with the repo). Ignored on Windows, where files are always copied.",
+
+  "backup": true,
+  "_backup": "Back up any existing files that would be overwritten into a timestamped folder before installing."
+}

@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "name": "msf-waf-arsenal",
+  "version": "1.0.0",
+  "description": "WAF-focused Metasploit arsenal: detection, bypass probing and origin discovery, bundled with the mad-metasploit and msf-exploit-collection module sets, plus a cross-platform installer.",
+
+  "_dest_kinds": "Deployment destinations are abstract 'kinds' (modules | plugins | data). The installer resolves each kind to a real directory depending on the chosen target: for 'user' -> <~/.msf4>/{modules,plugins,data}; for 'system' -> <MSF_ROOT>/{modules,plugins,data}. 'from' is a path relative to the repository root; 'into' is '<kind>[/<subpath>]'. A deployment whose 'from' is a directory copies the directory's contents (recursively) into 'into', preserving structure.",
+
+  "components": [
+    {
+      "id": "waf",
+      "title": "WAF Arsenal (core)",
+      "summary": "WAF/CDN detection, evasion probing, origin discovery, the msfconsole plugin and the signature database.",
+      "default": true,
+      "deployments": [
+        { "from": "arsenal/modules",  "into": "modules",                      "kind": "tree" },
+        { "from": "arsenal/plugins",  "into": "plugins",                      "kind": "tree" },
+        { "from": "arsenal/data",     "into": "data",                         "kind": "tree" },
+        { "from": "arsenal/resource", "into": "data/waf_arsenal/resource",    "kind": "tree" }
+      ]
+    },
+    {
+      "id": "mad-metasploit",
+      "title": "mad-metasploit",
+      "summary": "HAHWUL's custom modules, plugins and resource scripts (namespaced under mad_metasploit/).",
+      "default": true,
+      "deployments": [
+        { "from": "vendor/mad-metasploit/mad-metasploit-modules/auxiliary", "into": "modules/auxiliary/mad_metasploit", "kind": "tree" },
+        { "from": "vendor/mad-metasploit/mad-metasploit-modules/exploits",  "into": "modules/exploits/mad_metasploit",  "kind": "tree" },
+        { "from": "vendor/mad-metasploit/mad-metasploit-modules/post",      "into": "modules/post/mad_metasploit",      "kind": "tree" },
+        { "from": "vendor/mad-metasploit/mad-metasploit-plugins",           "into": "plugins/mad-metasploit",           "kind": "tree" },
+        { "from": "vendor/mad-metasploit/mad-metasploit-resource-script",   "into": "data/waf_arsenal/resource/mad-metasploit", "kind": "tree" }
+      ]
+    },
+    {
+      "id": "msf-exploit-collection",
+      "title": "msf-exploit-collection",
+      "summary": "Modern exploit/auxiliary modules (namespaced under collection/) with their documentation.",
+      "default": true,
+      "deployments": [
+        { "from": "vendor/msf-exploit-collection/modules/auxiliary", "into": "modules/auxiliary/collection", "kind": "tree" },
+        { "from": "vendor/msf-exploit-collection/modules/exploits",  "into": "modules/exploits/collection",  "kind": "tree" },
+        { "from": "vendor/msf-exploit-collection/documentation",     "into": "data/waf_arsenal/docs/msf-exploit-collection", "kind": "tree" }
+      ]
+    }
+  ]
+}
