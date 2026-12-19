@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "name": "msf-waf-arsenal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WAF-focused Metasploit arsenal: detection, bypass probing and origin discovery, bundled with the mad-metasploit and msf-exploit-collection module sets, plus a cross-platform installer.",
 
-  "_dest_kinds": "Deployment destinations are abstract 'kinds' (modules | plugins | data). The installer resolves each kind to a real directory depending on the chosen target: for 'user' -> <~/.msf4>/{modules,plugins,data}; for 'system' -> <MSF_ROOT>/{modules,plugins,data}. 'from' is a path relative to the repository root; 'into' is '<kind>[/<subpath>]'. A deployment whose 'from' is a directory copies the directory's contents (recursively) into 'into', preserving structure.",
+  "_dest_kinds": "Deployment destinations are abstract 'kinds' (modules | plugins | data). The installer resolves each kind to a real directory depending on the chosen target: for 'user' -> <~/.msf4>/{modules,plugins,data}; for 'system' -> <MSF_ROOT>/{modules,plugins,data}. 'from' is a path relative to the repository root; 'into' is '<kind>[/<subpath>]'. A deployment whose 'from' is a directory copies the directory's contents (recursively) into 'into', preserving structure. An optional 'only_ext' array (e.g. [\".rb\"]) restricts a deployment to files with those extensions.",
 
   "components": [
     {
@@ -41,6 +41,15 @@
         { "from": "vendor/msf-exploit-collection/modules/auxiliary", "into": "modules/auxiliary/collection", "kind": "tree" },
         { "from": "vendor/msf-exploit-collection/modules/exploits",  "into": "modules/exploits/collection",  "kind": "tree" },
         { "from": "vendor/msf-exploit-collection/documentation",     "into": "data/waf_arsenal/docs/msf-exploit-collection", "kind": "tree" }
+      ]
+    },
+    {
+      "id": "mad-metasploit-archive",
+      "title": "mad-metasploit archive (Exploit-DB Metasploit modules)",
+      "summary": "2,200+ Metasploit modules harvested from Exploit-DB that are not shipped with mainline Metasploit (legacy, varied age; namespaced under exploits/mad_archive/). OPT-IN: not installed by default. Add with `--components mad-metasploit-archive` (plus any others you want). Only the loadable .rb files are deployed; the full set (incl. .pm/.py/.txt reference files) lives in vendor/.",
+      "default": false,
+      "deployments": [
+        { "from": "vendor/mad-metasploit/archive/exploits", "into": "modules/exploits/mad_archive", "kind": "tree", "only_ext": [".rb"] }
       ]
     }
   ]

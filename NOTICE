@@ -13,6 +13,16 @@ Their original license terms continue to apply to the files under `vendor/`.
    A copy of the upstream MIT license is kept at
    vendor/mad-metasploit/LICENSE.
 
+   The vendor/mad-metasploit/archive/ tree consists of Metasploit modules
+   harvested from the Exploit Database (Exploit-DB, https://www.exploit-db.com,
+   https://gitlab.com/exploit-database/exploitdb), selected by mad-metasploit's
+   auto_archive.rb as the entries tagged "(Metasploit)" in Exploit-DB's
+   files_exploits.csv. Each module retains its original Exploit-DB / author
+   attribution and header; Exploit-DB content is distributed under its own
+   terms (see https://gitlab.com/exploit-database/exploitdb for licensing).
+   files_exploits.csv (the Exploit-DB index) and auto_archive.rb are included
+   to let you regenerate/refresh the archive.
+
 --------------------------------------------------------------------------
 2. msf-exploit-collection
    Upstream: https://github.com/abyss68686/msf-exploit-collection

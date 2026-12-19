@@ -43,13 +43,25 @@ sync        Refresh vendored content from upstream checkouts
 ```
 --target {user,system,auto}       default: auto
 --msf-path <dir>                   explicit framework root (overrides detection)
---components waf mad-metasploit msf-exploit-collection
+--components waf mad-metasploit msf-exploit-collection [mad-metasploit-archive]
 --dry-run                          preview only
 --symlink                          symlink instead of copy (Linux/macOS)
 --no-backup                        don't back up overwritten files
 -y / --yes                         non-interactive
 --config <file>                    JSON config (default: config/config.json)
 ```
+
+### Components
+
+| id | default | what |
+|----|---------|------|
+| `waf` | yes | the WAF toolkit (modules, plugin, data, resource script) |
+| `mad-metasploit` | yes | mad-metasploit custom modules, plugins, resource scripts |
+| `msf-exploit-collection` | yes | msf-exploit-collection modules + docs |
+| `mad-metasploit-archive` | **no (opt-in)** | 2,242 Exploit-DB Metasploit modules (legacy). See [ARCHIVE.md](ARCHIVE.md). |
+
+A plain `install` deploys the three defaults. Add the archive explicitly:
+`--components waf mad-metasploit msf-exploit-collection mad-metasploit-archive`.
 
 ## Examples
 

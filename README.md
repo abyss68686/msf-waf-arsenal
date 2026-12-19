@@ -60,6 +60,10 @@ You are responsible for how you use it.
   namespace.
 * **msf-exploit-collection** — 68 modern exploit/auxiliary modules with their
   documentation, deployed under the `collection/` namespace.
+* **mad-metasploit archive** *(opt-in)* — 2,242 Metasploit modules harvested
+  from Exploit-DB that aren't in mainline MSF, under the `mad_archive/`
+  namespace. Not installed by default (many are legacy); add it with
+  `--components mad-metasploit-archive`. See [docs/ARCHIVE.md](docs/ARCHIVE.md).
 
 See [`NOTICE`](NOTICE) for upstream authorship and licenses.
 
@@ -138,6 +142,7 @@ Common options:
 
 Full details: **[docs/INSTALL.md](docs/INSTALL.md)** ·
 **[docs/USAGE.md](docs/USAGE.md)** · **[docs/WAF.md](docs/WAF.md)** ·
+**[docs/ARCHIVE.md](docs/ARCHIVE.md)** ·
 **[docs/METASPLOIT-PRO.md](docs/METASPLOIT-PRO.md)** ·
 **[docs/WINDOWS.md](docs/WINDOWS.md)**
 
@@ -184,7 +189,7 @@ msf-waf-arsenal/
 │   ├── data/waf_arsenal/{waf_signatures.json,evasion_profiles.json}
 │   └── resource/waf_recon.rc
 ├── vendor/                   # bundled upstream collections (deployed too)
-│   ├── mad-metasploit/
+│   ├── mad-metasploit/       #   incl. archive/ (Exploit-DB), auto_archive.rb, CSV
 │   └── msf-exploit-collection/
 ├── docs/                     # install / windows / pro / waf / usage guides
 └── tests/                    # smoke tests

@@ -218,10 +218,11 @@ module Msf
             counts[:waf] += 1 if full =~ %r{/waf_}
             counts[:mad] += 1 if full =~ /mad_metasploit/
             counts[:collection] += 1 if full =~ %r{/collection/}
+            counts[:archive] += 1 if full =~ %r{/mad_archive/}
           end
         end
-        print_line format('  Loaded modules: waf=%d  mad_metasploit=%d  collection=%d',
-                          counts[:waf], counts[:mad], counts[:collection])
+        print_line format('  Loaded modules: waf=%d  mad_metasploit=%d  collection=%d  mad_archive=%d',
+                          counts[:waf], counts[:mad], counts[:collection], counts[:archive])
         print_line
         print_line '  Tip: if counts look low, run `reload_all` after installing.'
       end

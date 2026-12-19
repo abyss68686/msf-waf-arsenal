@@ -342,7 +342,10 @@ class Deployer(object):
                 continue
             kind, sub = _split_into(dep["into"])
             dest_base = os.path.join(self.target.base_for(kind), *(sub.split("/") if sub else []))
+            only_ext = tuple(e.lower() for e in dep.get("only_ext", []))
             for full, rel in _iter_files(src):
+                if only_ext and os.path.splitext(full)[1].lower() not in only_ext:
+                    continue
                 dest = os.path.join(dest_base, rel)
                 self._place(full, dest)
                 n += 1
@@ -555,16 +558,31 @@ def cmd_detect(args) -> int:
     return 0
 
 
+def _count_files(src: str, only_ext=()) -> int:
+    if not os.path.isdir(src):
+        return 0
+    only = tuple(e.lower() for e in only_ext)
+    n = 0
+    for full, _rel in _iter_files(src):
+        if only and os.path.splitext(full)[1].lower() not in only:
+            continue
+        n += 1
+    return n
+
+
 def cmd_list(args) -> int:
     manifest = load_manifest()
     good("msf-waf-arsenal %s components:" % manifest.get("version"))
     for c in manifest_components(manifest):
-        print("  %s%s" % (_c("1", c["id"]), " (default)" if c.get("default") else ""))
+        tag = " (default)" if c.get("default") else " (opt-in; add with --components %s)" % c["id"]
+        print("  %s%s" % (_c("1", c["id"]), tag))
         print("      %s" % c.get("summary", ""))
         for d in c.get("deployments", []):
             src = os.path.join(REPO_ROOT, d["from"])
-            n = sum(1 for _ in _iter_files(src)) if os.path.isdir(src) else 0
-            print("        - %-55s -> %-28s (%d files)" % (d["from"], d["into"], n))
+            only_ext = d.get("only_ext", [])
+            n = _count_files(src, only_ext)
+            note = (" [only %s]" % ",".join(only_ext)) if only_ext else ""
+            print("        - %-52s -> %-26s (%d files)%s" % (d["from"], d["into"], n, note))
     return 0
 
 
@@ -623,8 +641,99 @@ def cmd_doctor(args) -> int:
     return 0 if ok else 1
 
 
+ARCHIVE_RAW_SOURCES = (
+    "https://gitlab.com/exploit-database/exploitdb/-/raw/main/",
+    "https://raw.githubusercontent.com/offensive-security/exploitdb/master/",
+)
+ARCHIVE_CSV_URL = "https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv"
+
+
+def refresh_archive(args) -> int:
+    """Port of mad-metasploit's auto_archive.rb: fetch Exploit-DB entries tagged
+    '(Metasploit)' into vendor/mad-metasploit/archive/, cross-platform (stdlib)."""
+    import csv as _csv
+    import tempfile
+    import urllib.request
+
+    archive_root = os.path.join(REPO_ROOT, "vendor", "mad-metasploit", "archive")
+    vendored_csv = os.path.join(REPO_ROOT, "vendor", "mad-metasploit", "files_exploits.csv")
+
+    csv_path, tmp = args.csv, None
+    if not csv_path:
+        try:
+            info("Downloading Exploit-DB index: %s" % ARCHIVE_CSV_URL)
+            tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".csv")
+            with urllib.request.urlopen(ARCHIVE_CSV_URL, timeout=120) as r:
+                shutil.copyfileobj(r, tmp)
+            tmp.close()
+            csv_path = tmp.name
+        except Exception as e:  # noqa: BLE001
+            warn("Index download failed (%s); using vendored snapshot." % e)
+            csv_path = vendored_csv
+    if not os.path.isfile(csv_path):
+        die("No Exploit-DB index CSV available (looked for %s)" % csv_path)
+
+    wanted = []
+    with open(csv_path, newline="", encoding="utf-8", errors="replace") as fh:
+        rd = _csv.reader(fh)
+        next(rd, None)  # header
+        for row in rd:
+            if len(row) > 2 and "(Metasploit)" in row[2] and row[1]:
+                wanted.append(row[1])
+    info("%d Metasploit-tagged entries in the index." % len(wanted))
+
+    present = [rel for rel in wanted if os.path.isfile(os.path.join(archive_root, *rel.split("/")))]
+    missing = [rel for rel in wanted if rel not in present]
+    info("Already present: %d   Missing: %d" % (len(present), len(missing)))
+
+    if args.dry_run:
+        for rel in missing[:20]:
+            print("    would fetch: %s" % rel)
+        if len(missing) > 20:
+            print("    ... and %d more" % (len(missing) - 20))
+        good("Dry-run: %d file(s) would be fetched." % len(missing))
+        if tmp:
+            os.unlink(tmp.name)
+        return 0
+
+    limit = args.limit or 0
+    fetched = failed = 0
+    for i, rel in enumerate(missing, 1):
+        if limit and fetched >= limit:
+            info("Reached --limit %d; stopping." % limit)
+            break
+        dest = os.path.join(archive_root, *rel.split("/"))
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        data = None
+        for base in ARCHIVE_RAW_SOURCES:
+            try:
+                with urllib.request.urlopen(base + rel, timeout=60) as r:
+                    data = r.read()
+                break
+            except Exception:  # noqa: BLE001
+                continue
+        if data is None:
+            failed += 1
+            continue
+        with open(dest, "wb") as out:
+            out.write(data)
+        fetched += 1
+        if fetched % 50 == 0:
+            info("  fetched %d/%d ..." % (fetched, len(missing)))
+
+    good("Archive refresh: %d fetched, %d failed, %d already present." % (fetched, failed, len(present)))
+    if failed:
+        warn("Some files failed to download (network/path). Re-run to retry just the missing ones.")
+    if tmp:
+        os.unlink(tmp.name)
+    return 0 if failed == 0 else 1
+
+
 def cmd_sync(args) -> int:
-    """Refresh vendored content from sibling source repo checkouts."""
+    """Refresh vendored content from sibling source repo checkouts, or (with
+    --archive) refresh the Exploit-DB archive."""
+    if getattr(args, "archive", False):
+        return refresh_archive(args)
     pairs = [
         (args.from_mad or _sibling("mad-metasploit"), os.path.join(REPO_ROOT, "vendor", "mad-metasploit")),
         (args.from_collection or _sibling("msf-exploit-collection"), os.path.join(REPO_ROOT, "vendor", "msf-exploit-collection")),
@@ -743,9 +852,12 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--msf-path", help="Additional path to probe")
     sp.set_defaults(func=cmd_doctor)
 
-    sp = sub.add_parser("sync", help="Refresh vendored content from upstream checkouts")
+    sp = sub.add_parser("sync", help="Refresh vendored content from upstream checkouts, or the Exploit-DB archive")
     sp.add_argument("--from-mad", help="Path to a mad-metasploit checkout")
     sp.add_argument("--from-collection", help="Path to an msf-exploit-collection checkout")
+    sp.add_argument("--archive", action="store_true", help="Refresh vendor/mad-metasploit/archive from Exploit-DB (fetches only missing Metasploit-tagged entries)")
+    sp.add_argument("--csv", help="Use this Exploit-DB files_exploits.csv instead of downloading it")
+    sp.add_argument("--limit", type=int, help="Fetch at most N files (with --archive)")
     sp.add_argument("--dry-run", action="store_true")
     sp.set_defaults(func=cmd_sync)
 

@@ -94,6 +94,7 @@ Installed modules are namespaced so they're easy to find and remove:
 ```
 msf6 > search mad_metasploit         # mad-metasploit modules
 msf6 > search collection/            # msf-exploit-collection modules
+msf6 > search mad_archive            # Exploit-DB archive (if installed; opt-in)
 msf6 > waf_search mad_metasploit     # same, via the plugin
 
 # mad-metasploit plugins:
@@ -106,6 +107,9 @@ msf6 > load mad-metasploit/arachni
 > may emit load warnings on current Framework versions. They live under the
 > `mad_metasploit/` namespace, so you can ignore or remove them independently of
 > the WAF toolkit (install with `--components waf` to skip them entirely).
+>
+> The much larger **Exploit-DB archive** (`mad_archive/`, ~2,200 legacy modules)
+> is a separate **opt-in** component — see [ARCHIVE.md](ARCHIVE.md).
 
 ## Where findings go
 

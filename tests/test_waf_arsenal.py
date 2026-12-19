@@ -49,8 +49,15 @@ class TestJsonIntegrity(unittest.TestCase):
     def test_manifest(self):
         m = self._load("arsenal/manifest.json")
         self.assertIn("components", m)
-        ids = {c["id"] for c in m["components"]}
-        self.assertEqual(ids, {"waf", "mad-metasploit", "msf-exploit-collection"})
+        by_id = {c["id"]: c for c in m["components"]}
+        self.assertEqual(
+            set(by_id),
+            {"waf", "mad-metasploit", "msf-exploit-collection", "mad-metasploit-archive"},
+        )
+        # The archive is opt-in; the other three are defaults.
+        self.assertFalse(by_id["mad-metasploit-archive"].get("default", True))
+        for cid in ("waf", "mad-metasploit", "msf-exploit-collection"):
+            self.assertTrue(by_id[cid].get("default"))
         for c in m["components"]:
             self.assertTrue(c.get("deployments"))
             for d in c["deployments"]:
@@ -140,6 +147,46 @@ class TestInstallCycle(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(self.root, "modules/auxiliary/scanner/http/waf_detect.rb")))
         # mad-metasploit must NOT be present when only 'waf' was requested
         self.assertFalse(os.path.isdir(os.path.join(self.root, "modules/auxiliary/mad_metasploit")))
+
+
+class TestArchive(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="wafarsenal_arch_")
+        self.root = make_fake_msf(self.tmp)
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_archive_excluded_from_default_install(self):
+        r = run_cli("install", "--target", "system", "--msf-path", self.root, "-y")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertFalse(os.path.isdir(os.path.join(self.root, "modules/exploits/mad_archive")),
+                         "archive must NOT be installed by default")
+
+    def test_archive_opt_in_only_rb(self):
+        r = run_cli("install", "--target", "system", "--msf-path", self.root,
+                    "--components", "mad-metasploit-archive", "-y")
+        self.assertEqual(r.returncode, 0, r.stdout)
+        arch = os.path.join(self.root, "modules/exploits/mad_archive")
+        self.assertTrue(os.path.isdir(arch))
+        rb = non_rb = 0
+        for _dp, _dirs, files in os.walk(arch):
+            for f in files:
+                if f.endswith(".rb"):
+                    rb += 1
+                else:
+                    non_rb += 1
+        self.assertGreater(rb, 2000, "expected the full archive of .rb modules")
+        self.assertEqual(non_rb, 0, "only_ext filter must deploy .rb files only")
+
+    def test_sync_archive_dry_run(self):
+        csv = os.path.join(REPO, "vendor", "mad-metasploit", "files_exploits.csv")
+        self.assertTrue(os.path.isfile(csv), "vendored Exploit-DB CSV must be present")
+        r = run_cli("sync", "--archive", "--dry-run", "--csv", csv)
+        self.assertEqual(r.returncode, 0, r.stdout)
+        self.assertIn("Metasploit-tagged entries", r.stdout)
+        # The vendored archive already contains the snapshot, so nothing is missing.
+        self.assertIn("would be fetched", r.stdout)
 
 
 class TestRubySyntax(unittest.TestCase):
